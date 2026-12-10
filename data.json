@@ -457,10 +457,20 @@
             "visible": 1
         }
     ],
-    "ratings": [],
+    "ratings": [
+        {
+            "id": 2,
+            "name": "???? ??????",
+            "phone": "01000000000",
+            "rating": 5,
+            "comment": "???? ?????? ??????? ????? - ????? ?????? ????????",
+            "status": "approved",
+            "created_at": "2026-12-10 22:57:54"
+        }
+    ],
     "ratingStats": {
-        "count": 0,
-        "average": 0
+        "count": 1,
+        "average": 5
     },
     "sections": [
         {
@@ -491,5 +501,5 @@
         "phone": "01559558978",
         "email": "gadtherm@gmail.com"
     },
-    "updated_at": "2026-12-10T22:48:02+00:00"
+    "updated_at": "2026-12-10T22:58:03+00:00"
 }
