@@ -408,15 +408,25 @@
 
   function tokHeaders(extra){
     var h = extra || {};
-    if (!GH_MODE) { try{ var t=localStorage.getItem('gadAdminToken'); if(t) h['X-Token']=t; }catch(e){} }
+    try{ var t=localStorage.getItem('gadAdminToken'); if(t) h['X-Token']=t; }catch(e){} }
     return h;
   }
+  var USE_PC_API = false;
+  var TUNNEL_BASE = 'https://elsewhere-type-unsigned-connecting.trycloudflare.com';
   function apiJson(action,body){
+    if (USE_PC_API) {
+      return fetch(TUNNEL_BASE+"/api.php?action="+action,{method:"POST",credentials:"include",headers:tokHeaders({"Content-Type":"application/json"}),body:JSON.stringify(body||{})})
+        .then(function(r){return r.json();});
+    }
     if (GH_MODE) return ghSimulateJson(action, body||{});
     return fetch(API+"?action="+action,{method:"POST",credentials:"include",headers:tokHeaders({"Content-Type":"application/json"}),body:JSON.stringify(body||{})})
       .then(function(r){return r.json();});
   }
   function apiForm(action,fd){
+    if (USE_PC_API) {
+      return fetch(TUNNEL_BASE+"/api.php?action="+action,{method:"POST",credentials:"include",headers:tokHeaders(),body:fd})
+        .then(function(r){return r.json();});
+    }
     if (GH_MODE) return ghSimulateForm(action, fd);
     return fetch(API+"?action="+action,{method:"POST",credentials:"include",headers:tokHeaders(),body:fd})
       .then(function(r){return r.json();});
@@ -424,9 +434,8 @@
 
   // mode UI
   if (GH_MODE) {
-    $("loginBox").classList.add("hidden");
     $("ghLoginBox").classList.remove("hidden");
-    $("modeBanner").textContent = "وضع GitHub الدائم: التعديلات بتتحفظ في ريبو gadtherm-website ومش مربوطة بأي جهاز.";
+    $("modeBanner").textContent = "وضع GitHub الدائم: التعديلات بتتحفظ في ريبو gadtherm-website ومش مربوطة بأي جهاز. أو سجل بالإيميل والباسورد (وضع السيرفر) لو السيرفر شغال.";
   } else {
     $("modeBanner").textContent = "وضع سيرفر الجهاز: التعديلات بتتحفظ في قاعدة بيانات هذا الجهاز.";
   }
@@ -443,6 +452,7 @@
     });
   });
 
+  function setBannerPc(){ var b=document.getElementById('modeBanner'); if(b) b.textContent='وضع السيرفر (جهازك): التعديلات بتتحفظ في قاعدة البيانات على جهازك.'; }
   function showDash(){
     $("loginBox").classList.add("hidden");
     $("ghLoginBox").classList.add("hidden");
@@ -453,12 +463,22 @@
   function showLogin(){
     $("dash").classList.add("hidden");
     $("btnLogout").classList.add("hidden");
-    if (GH_MODE) $("ghLoginBox").classList.remove("hidden");
+    if (GH_MODE) { $("ghLoginBox").classList.remove("hidden"); $("loginBox").classList.remove("hidden"); }
     else $("loginBox").classList.remove("hidden");
   }
 
   $("loginForm").addEventListener("submit",function(e){
     e.preventDefault();
+    if (GH_MODE) {
+      fetch(TUNNEL_BASE+"/api.php?action=login",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifier:$("liEmail").value.trim(),password:$("liPass").value})})
+        .then(function(r){return r.json();})
+        .then(function(d){
+          if(d.ok){ USE_PC_API=true; try{ if(d.token) localStorage.setItem('gadAdminToken', d.token); }catch(err){} toast("✔ تم تسجيل الدخول (وضع السيرفر)",true); $("liPass").value=""; showDash(); setBannerPc(); }
+          else toast(d.message||"بيانات غير صحيحة",false);
+        })
+        .catch(function(){ toast("تعذر الاتصال بالسيرفر — شغّل «تشغيل موقع جاد ثيرم» على جهازك الأول",false); });
+      return;
+    }
     apiJson("login",{identifier:$("liEmail").value.trim(),password:$("liPass").value}).then(function(d){
       if(d.ok){ try{ if(d.token) localStorage.setItem('gadAdminToken', d.token); }catch(e){} toast("✔ تم تسجيل الدخول",true); $("liPass").value=""; showDash(); }
       else toast(d.message||"بيانات غير صحيحة",false);
@@ -484,7 +504,7 @@
       try{ localStorage.removeItem(GH_TOKEN_KEY); }catch(e){}
       DATA=null; showLogin(); toast("تم الخروج",true);
     } else {
-      apiJson("logout",{}).finally(function(){ try{localStorage.removeItem('gadAdminToken');}catch(e){} showLogin(); toast("تم الخروج",true); });
+      apiJson("logout",{}).finally(function(){ try{localStorage.removeItem('gadAdminToken');}catch(e){} USE_PC_API=false; showLogin(); toast("تم الخروج",true); });
     }
   });
 
@@ -687,7 +707,14 @@
   });
 
   if (GH_MODE) {
-    if (ghToken()) {
+    var savedTok = null;
+    try { savedTok = localStorage.getItem('gadAdminToken'); } catch(e) {}
+    if (savedTok && TUNNEL_BASE.indexOf('__')!==0) {
+      fetch(TUNNEL_BASE+"/api.php?action=me",{method:"POST",credentials:"include",headers:tokHeaders({"Content-Type":"application/json"}),body:JSON.stringify({token:savedTok})})
+        .then(function(r){return r.json();})
+        .then(function(d){ if(d.ok){ USE_PC_API=true; setBannerPc(); showDash(); } else if(ghToken()){ ghLoadData().then(function(){ showDash(); }).catch(function(){ showLogin(); }); } else showLogin(); })
+        .catch(function(){ if(ghToken()){ ghLoadData().then(function(){ showDash(); }).catch(function(){ showLogin(); }); } else showLogin(); });
+    } else if (ghToken()) {
       ghLoadData().then(function(){ showDash(); }).catch(function(){ showLogin(); });
     } else {
       showLogin();
