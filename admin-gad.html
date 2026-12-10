@@ -1,0 +1,452 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAD THERM — لوحة الأدمن</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { gad: { navy:'#002D54', navyDark:'#001E3A', navyLight:'#0A4275', orange:'#FF6B00', blue:'#00A3E0' } } } } };
+</script>
+<style>
+  body{font-family:Tahoma,Arial,sans-serif;background:#F1F5F9}
+  .inp{width:100%;background:#fff;border:1px solid #CBD5E1;border-radius:10px;padding:9px 12px;font-size:14px}
+  .inp:focus{outline:none;border-color:#FF6B00}
+  label.fl{display:block;font-size:12.5px;color:#64748B;margin:10px 0 4px;font-weight:700}
+  .btn{border:none;cursor:pointer;border-radius:10px;padding:9px 18px;font-weight:800;font-size:13.5px}
+  .btn-o{background:#FF6B00;color:#fff} .btn-n{background:#002D54;color:#fff} .btn-g{background:#059669;color:#fff} .btn-r{background:#DC2626;color:#fff} .btn-d{background:#E2E8F0;color:#334155}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px;border-bottom:1px solid #E2E8F0;text-align:right;vertical-align:top}
+  th{color:#64748B}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800}
+  .p-ok{background:#ECFDF5;color:#047857;border:1px solid #6EE7B7}
+  .p-no{background:#FEF2F2;color:#B91C1C;border:1px solid #FCA5A5}
+  .p-pend{background:#FFFBEB;color:#B45309;border:1px solid #FCD34D}
+  .tabbtn{padding:9px 18px;border-radius:10px;font-weight:800;font-size:13.5px;background:#E2E8F0;color:#334155;cursor:pointer;border:none}
+  .tabbtn.on{background:#002D54;color:#fff}
+  .thumb{width:64px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #CBD5E1;background:#fff}
+</style>
+</head>
+<body>
+<header class="bg-gad-navy text-white">
+  <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between flex-wrap gap-3">
+    <div>
+      <div class="text-xl font-black">GAD THERM — لوحة الأدمن</div>
+      <div class="text-xs text-slate-300">الصفحة دي خاصة بالإدارة فقط — مش ظاهرة للعملاء</div>
+    </div>
+    <button id="btnLogout" class="btn btn-r hidden">تسجيل خروج</button>
+  </div>
+</header>
+
+<!-- LOGIN -->
+<div id="loginBox" class="max-w-md mx-auto mt-16 bg-white rounded-3xl shadow-xl p-8">
+  <h2 class="text-2xl font-black text-gad-navy mb-1">🔐 دخول الأدمن</h2>
+  <p class="text-sm text-slate-500 mb-4">سجل بالبريد الإلكتروني وكلمة المرور الخاصة بالأدمن.</p>
+  <form id="loginForm">
+    <label class="fl">البريد الإلكتروني</label>
+    <input id="liEmail" type="email" class="inp" required placeholder="admin@example.com">
+    <label class="fl">كلمة المرور</label>
+    <input id="liPass" type="password" class="inp" required>
+    <button type="submit" class="btn btn-o w-full mt-5" style="padding:12px">دخول اللوحة ✔</button>
+  </form>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dash" class="hidden max-w-6xl mx-auto px-4 py-8">
+  <div class="flex flex-wrap gap-2 mb-6">
+    <button type="button" class="tabbtn on" data-tab="certs">🖼 الشهادات والصور</button>
+    <button type="button" class="tabbtn" data-tab="prods">📦 المنتجات</button>
+    <button type="button" class="tabbtn" data-tab="ratings">⭐ تقييمات العملاء</button>
+    <button type="button" class="tabbtn" data-tab="sections">🧩 الخانات/الأقسام</button>
+    <button type="button" class="tabbtn" data-tab="settings">⚙ الإعدادات والروابط</button>
+  </div>
+
+  <!-- CERTIFICATES -->
+  <div id="tab-certs" class="tabpane">
+    <div class="bg-white rounded-3xl shadow p-6 mb-6">
+      <h3 class="font-black text-gad-navy text-lg mb-3">➕ إضافة شهادة / صورة جديدة</h3>
+      <form id="certCreateForm">
+        <div class="grid md:grid-cols-2 gap-4">
+          <div><label class="fl">عنوان الشهادة</label><input name="title" class="inp" required></div>
+          <div><label class="fl">المجموعة</label>
+            <select name="group" class="inp"><option value="iso">ISO</option><option value="cu">جامعة القاهرة</option><option value="hbrc">HBRC</option><option value="eos">EOS</option><option value="other">أخرى</option></select></div>
+          <div><label class="fl">الشارة (Badge)</label><input name="badge" class="inp" placeholder="معتمد رسمياً • ISO 9001"></div>
+          <div><label class="fl">الجهة المانحة (Issuer)</label><input name="issuer" class="inp"></div>
+          <div><label class="fl">رقم المرجع (Ref)</label><input name="ref_number" class="inp"></div>
+          <div><label class="fl">ترتيب الظهور</label><input name="sort_order" type="number" class="inp" value="0"></div>
+          <div><label class="fl">عنوان الوثيقة (Stamp Header)</label><input name="stamp_header" class="inp"></div>
+          <div><label class="fl">عنوان فرعي (Stamp Sub)</label><input name="stamp_sub" class="inp"></div>
+        </div>
+        <label class="fl">تفاصيل الشهادة — كل سطر: العنوان|القيمة</label>
+        <textarea name="details_text" class="inp" rows="4" placeholder="الشركة|...&#10;رقم الشهادة|..."></textarea>
+        <label class="fl">صورة الشهادة</label>
+        <input type="file" name="image" accept="image/*" class="inp">
+        <button type="submit" class="btn btn-o mt-4">إضافة الشهادة ✔</button>
+      </form>
+    </div>
+    <div class="bg-white rounded-3xl shadow p-6">
+      <h3 class="font-black text-gad-navy text-lg mb-3">الشهادات الحالية</h3>
+      <div id="certList"></div>
+    </div>
+  </div>
+
+  <!-- PRODUCTS -->
+  <div id="tab-prods" class="tabpane hidden">
+    <div class="bg-white rounded-3xl shadow p-6 mb-6">
+      <h3 class="font-black text-gad-navy text-lg mb-3">➕ إضافة منتج جديد</h3>
+      <form id="prodCreateForm">
+        <div class="grid md:grid-cols-2 gap-4">
+          <div><label class="fl">اسم المنتج</label><input name="title" class="inp" required></div>
+          <div><label class="fl">التصنيف</label>
+            <select name="category" class="inp"><option value="ppr">PPR</option><option value="valves">محابس</option><option value="drainage">صرف</option><option value="insulation">عزل</option></select></div>
+          <div><label class="fl">اسم التصنيف الظاهر</label><input name="category_label" class="inp"></div>
+          <div><label class="fl">لون الشارة (accent)</label>
+            <select name="accent" class="inp"><option>bg-gad-navy</option><option>bg-gad-orange</option><option>bg-emerald-600</option><option>bg-gad-blue</option><option>bg-slate-700</option><option>bg-amber-600</option><option>bg-sky-600</option></select></div>
+          <div><label class="fl">ترتيب الظهور</label><input name="sort_order" type="number" class="inp" value="0"></div>
+          <div><label class="fl">صورة المنتج (اختياري)</label><input type="file" name="image" accept="image/*" class="inp"></div>
+        </div>
+        <label class="fl">الوصف</label>
+        <textarea name="summary" class="inp" rows="2"></textarea>
+        <label class="fl">المقاسات — كل مقاس في سطر</label>
+        <textarea name="sizes_text" class="inp" rows="3"></textarea>
+        <label class="fl">المواصفات — كل مواصفة في سطر</label>
+        <textarea name="specs_text" class="inp" rows="3"></textarea>
+        <button type="submit" class="btn btn-o mt-4">إضافة المنتج ✔</button>
+      </form>
+    </div>
+    <div class="bg-white rounded-3xl shadow p-6">
+      <h3 class="font-black text-gad-navy text-lg mb-3">المنتجات الحالية</h3>
+      <div id="prodList"></div>
+    </div>
+  </div>
+
+  <!-- RATINGS -->
+  <div id="tab-ratings" class="tabpane hidden">
+    <div class="bg-white rounded-3xl shadow p-6">
+      <h3 class="font-black text-gad-navy text-lg mb-3">⭐ تقييمات العملاء <button type="button" class="btn btn-d btn-sm" id="btnRefreshRatings" style="float:left">↻ تحديث</button></h3>
+      <div id="ratingList"></div>
+    </div>
+  </div>
+
+  <!-- SECTIONS -->
+  <div id="tab-sections" class="tabpane hidden">
+    <div class="bg-white rounded-3xl shadow p-6 mb-6">
+      <h3 class="font-black text-gad-navy text-lg mb-3">➕ إضافة خانة / قسم جديد في الموقع</h3>
+      <form id="sectionCreateForm">
+        <label class="fl">عنوان الخانة</label>
+        <input name="title" class="inp" required>
+        <label class="fl">المحتوى</label>
+        <textarea name="content" class="inp" rows="3" required></textarea>
+        <label class="fl">الترتيب</label>
+        <input name="sort_order" type="number" class="inp" value="0" style="max-width:160px">
+        <div class="mt-4"><button type="submit" class="btn btn-o">إضافة الخانة ✔</button></div>
+      </form>
+    </div>
+    <div class="bg-white rounded-3xl shadow p-6">
+      <h3 class="font-black text-gad-navy text-lg mb-3">الخانات الحالية</h3>
+      <div id="sectionList"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="tab-settings" class="tabpane hidden">
+    <div class="bg-white rounded-3xl shadow p-6">
+      <h3 class="font-black text-gad-navy text-lg mb-3">⚙ روابط التواصل والإعدادات</h3>
+      <form id="settingsForm">
+        <label class="fl">لينك فيسبوك</label>
+        <input name="facebook" id="setFacebook" class="inp" dir="ltr">
+        <label class="fl">واتساب (بالصيغة الدولية من غير +)</label>
+        <input name="whatsapp" id="setWhatsapp" class="inp" dir="ltr">
+        <label class="fl">رقم التليفون الظاهر</label>
+        <input name="phone" id="setPhone" class="inp" dir="ltr">
+        <label class="fl">البريد الإلكتروني</label>
+        <input name="email" id="setEmail" class="inp" dir="ltr">
+        <button type="submit" class="btn btn-o mt-4">حفظ الإعدادات ✔</button>
+      </form>
+      <hr class="my-6">
+      <h3 class="font-black text-gad-navy text-lg mb-3">🖼 رفع صورة عامة</h3>
+      <form id="uploadForm">
+        <label class="fl">اختر صورة</label>
+        <input type="file" name="image" accept="image/*" class="inp">
+        <button type="submit" class="btn btn-n mt-3">رفع الصورة</button>
+        <span id="uploadResult" class="text-sm text-slate-500 mr-3"></span>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="fixed bottom-6 right-6 z-50 hidden bg-gad-navy text-white font-bold text-sm px-5 py-3 rounded-xl shadow-2xl"></div>
+
+<script>
+(function(){
+  "use strict";
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  var toastTimer=null;
+  function toast(msg,ok){
+    var t=$("toast"); t.textContent=msg; t.classList.remove("hidden");
+    t.style.background=ok?"#065F46":"#991B1B";
+    clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.add("hidden");},4200);
+  }
+  // When hosted on the permanent Surge/GitHub domain, talk to the PC server
+  // (current tunnel URL is baked in at publish time).
+  var APIBASE = (location.hostname.indexOf('surge.sh') >= 0 || location.hostname.indexOf('github.io') >= 0) ? 'https://stop-reed-dancing-word.trycloudflare.com' : '';
+  var API = APIBASE ? (APIBASE.replace(/\/$/,'') + '/api.php') : 'api.php';
+  function tokHeaders(extra){
+    var h = extra || {};
+    try { var t = localStorage.getItem('gadAdminToken'); if (t) h['X-Token'] = t; } catch(e) {}
+    return h;
+  }
+  function apiJson(action,body){
+    return fetch(API+"?action="+action,{method:"POST",credentials:"include",headers:tokHeaders({"Content-Type":"application/json"}),body:JSON.stringify(body||{})})
+      .then(function(r){return r.json();});
+  }
+  function apiForm(action,fd){
+    return fetch(API+"?action="+action,{method:"POST",credentials:"include",headers:tokHeaders(),body:fd})
+      .then(function(r){return r.json();});
+  }
+
+  // tabs
+  document.querySelectorAll(".tabbtn").forEach(function(b){
+    b.addEventListener("click",function(){
+      document.querySelectorAll(".tabbtn").forEach(function(x){x.classList.remove("on");});
+      b.classList.add("on");
+      document.querySelectorAll(".tabpane").forEach(function(p){p.classList.add("hidden");});
+      $("tab-"+b.dataset.tab).classList.remove("hidden");
+      if(b.dataset.tab==="ratings") loadRatings();
+      if(b.dataset.tab==="settings") loadSettings();
+    });
+  });
+
+  function showDash(){
+    $("loginBox").classList.add("hidden");
+    $("dash").classList.remove("hidden");
+    $("btnLogout").classList.remove("hidden");
+    loadCerts(); loadProds(); loadRatings(); loadSections(); loadSettings();
+  }
+  function showLogin(){
+    $("dash").classList.add("hidden");
+    $("loginBox").classList.remove("hidden");
+    $("btnLogout").classList.add("hidden");
+  }
+
+  $("loginForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    apiJson("login",{identifier:$("liEmail").value.trim(),password:$("liPass").value}).then(function(d){
+      if(d.ok){ try{ if(d.token) localStorage.setItem('gadAdminToken', d.token); }catch(e){} toast("✔ تم تسجيل الدخول",true); $("liPass").value=""; showDash(); }
+      else toast(d.message||"بيانات غير صحيحة",false);
+    }).catch(function(){ toast("تعذر الاتصال بالسيرفر",false); });
+  });
+  $("btnLogout").addEventListener("click",function(){
+    apiJson("logout",{}).finally(function(){ try{localStorage.removeItem('gadAdminToken');}catch(e){} showLogin(); toast("تم الخروج",true); });
+  });
+
+  // certificates
+  function detailsToText(rows){
+    return (rows||[]).map(function(r){return r[0]+"|"+r[1];}).join("\n");
+  }
+  function loadCerts(){
+    apiJson("cert_list_admin",{}).then(function(d){
+      var box=$("certList"); box.innerHTML="";
+      if(!d.ok){ box.innerHTML='<p class="text-red-600 text-sm">تعذر التحميل</p>'; return; }
+      if(!d.certificates.length){ box.innerHTML='<p class="text-slate-500 text-sm">لا توجد شهادات بعد.</p>'; return; }
+      var table=document.createElement("table");
+      table.innerHTML="<thead><tr><th>الصورة</th><th>العنوان</th><th>المجموعة</th><th>ظاهرة؟</th><th>إجراءات</th></tr></thead>";
+      var tb=document.createElement("tbody");
+      d.certificates.forEach(function(c){
+        var tr=document.createElement("tr");
+        var imgCell=document.createElement("td");
+        if(c.image_path){ var im=document.createElement("img"); im.className="thumb"; im.src=c.image_path; im.alt=""; im.onerror=function(){im.style.display="none";}; imgCell.appendChild(im); }
+        var titleCell=document.createElement("td");
+        titleCell.innerHTML="<b>"+esc(c.title)+"</b><br><span class='text-slate-500'>"+esc(c.issuer||"")+"<br>"+esc(c.ref_number||"")+"</span>";
+        var grpCell=document.createElement("td"); grpCell.textContent=c.grp;
+        var visCell=document.createElement("td");
+        var tog=document.createElement("button"); tog.type="button"; tog.className="btn "+(parseInt(c.visible,10)===1?"btn-g":"btn-d"); tog.style.padding="5px 12px"; tog.textContent=parseInt(c.visible,10)===1?"ظاهرة ✔":"مخفية";
+        tog.addEventListener("click",function(){
+          apiJson("cert_toggle",{id:c.id,visible:parseInt(c.visible,10)===1?0:1}).then(function(dd){ toast(dd.ok?"تم ✔":"خطأ",!!dd.ok); loadCerts(); });
+        });
+        visCell.appendChild(tog);
+        var actCell=document.createElement("td");
+        var bEdit=document.createElement("button"); bEdit.type="button"; bEdit.className="btn btn-n"; bEdit.style.padding="5px 12px"; bEdit.textContent="تعديل سريع"; bEdit.style.marginLeft="6px";
+        bEdit.addEventListener("click",function(){
+          var nt=prompt("عنوان الشهادة:",c.title); if(nt===null) return;
+          var ni=prompt("الجهة المانحة:",c.issuer||""); if(ni===null) return;
+          var nr=prompt("رقم المرجع:",c.ref_number||""); if(nr===null) return;
+          var nd=prompt("التفاصيل — كل سطر: العنوان|القيمة",detailsToText(c.details_arr)); if(nd===null) return;
+          var imgFile=confirm("تغيير صورة الشهادة؟ (OK لاختيار صورة جديدة من جهازك)");
+          var fd=new FormData();
+          fd.append("id",c.id); fd.append("title",nt); fd.append("group",c.grp); fd.append("issuer",ni); fd.append("ref_number",nr);
+          fd.append("badge",c.badge||""); fd.append("stamp_header",c.stamp_header||""); fd.append("stamp_sub",c.stamp_sub||"");
+          fd.append("details_text",nd); fd.append("sort_order",c.sort_order); fd.append("visible",c.visible);
+          var done=function(){
+            apiForm("cert_update",fd).then(function(dd){ toast(dd.ok?"تم حفظ التعديل ✔":(dd.message||"خطأ"),!!dd.ok); loadCerts(); });
+          };
+          if(imgFile){
+            var inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
+            inp.addEventListener("change",function(){ if(inp.files&&inp.files[0]) fd.append("image",inp.files[0]); done(); });
+            inp.click();
+          } else done();
+        });
+        var bDel=document.createElement("button"); bDel.type="button"; bDel.className="btn btn-r"; bDel.style.padding="5px 12px"; bDel.textContent="🗑 مسح";
+        bDel.addEventListener("click",function(){
+          if(!confirm("مسح الشهادة «"+c.title+"» نهائياً؟")) return;
+          apiJson("cert_delete",{id:c.id}).then(function(dd){ toast(dd.ok?"تم المسح ✔":"خطأ",!!dd.ok); loadCerts(); });
+        });
+        actCell.appendChild(bEdit); actCell.appendChild(bDel);
+        tr.appendChild(imgCell); tr.appendChild(titleCell); tr.appendChild(grpCell); tr.appendChild(visCell); tr.appendChild(actCell);
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb); box.appendChild(table);
+    }).catch(function(){});
+  }
+  $("certCreateForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    apiForm("cert_create",new FormData(e.target)).then(function(d){
+      toast(d.ok?"✔ تمت إضافة الشهادة":(d.message||"خطأ"),!!d.ok);
+      if(d.ok){ e.target.reset(); loadCerts(); }
+    });
+  });
+
+  // products
+  function loadProds(){
+    apiJson("prod_list_admin",{}).then(function(d){
+      var box=$("prodList"); box.innerHTML="";
+      if(!d.ok){ box.innerHTML='<p class="text-red-600 text-sm">تعذر التحميل</p>'; return; }
+      if(!d.products.length){ box.innerHTML='<p class="text-slate-500 text-sm">لا توجد منتجات بعد.</p>'; return; }
+      var table=document.createElement("table");
+      table.innerHTML="<thead><tr><th>الصورة</th><th>المنتج</th><th>التصنيف</th><th>ظاهر؟</th><th>إجراءات</th></tr></thead>";
+      var tb=document.createElement("tbody");
+      d.products.forEach(function(p){
+        var tr=document.createElement("tr");
+        var imgCell=document.createElement("td");
+        if(p.image_path){ var im=document.createElement("img"); im.className="thumb"; im.src=p.image_path; im.onerror=function(){im.style.display="none";}; imgCell.appendChild(im); }
+        else imgCell.innerHTML='<span class="text-slate-400 text-xs">بدون صورة</span>';
+        var tCell=document.createElement("td"); tCell.innerHTML="<b>"+esc(p.title)+"</b><br><span class='text-slate-500'>"+esc(p.summary||"")+"</span>";
+        var cCell=document.createElement("td"); cCell.textContent=p.category_label||p.category;
+        var vCell=document.createElement("td");
+        var tog=document.createElement("button"); tog.type="button"; tog.className="btn "+(parseInt(p.visible,10)===1?"btn-g":"btn-d"); tog.style.padding="5px 12px"; tog.textContent=parseInt(p.visible,10)===1?"ظاهر ✔":"مخفي";
+        tog.addEventListener("click",function(){ apiJson("prod_toggle",{id:p.id,visible:parseInt(p.visible,10)===1?0:1}).then(function(dd){ toast(dd.ok?"تم ✔":"خطأ",!!dd.ok); loadProds(); }); });
+        vCell.appendChild(tog);
+        var aCell=document.createElement("td");
+        var bDel=document.createElement("button"); bDel.type="button"; bDel.className="btn btn-r"; bDel.style.padding="5px 12px"; bDel.textContent="🗑 مسح";
+        bDel.addEventListener("click",function(){
+          if(!confirm("مسح المنتج «"+p.title+"»؟")) return;
+          apiJson("prod_delete",{id:p.id}).then(function(dd){ toast(dd.ok?"تم المسح ✔":"خطأ",!!dd.ok); loadProds(); });
+        });
+        var bImg=document.createElement("button"); bImg.type="button"; bImg.className="btn btn-n"; bImg.style.padding="5px 12px"; bImg.textContent="🖼 صورة"; bImg.style.marginLeft="6px";
+        bImg.addEventListener("click",function(){
+          var inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
+          inp.addEventListener("change",function(){
+            if(!inp.files||!inp.files[0]) return;
+            var fd=new FormData();
+            fd.append("id",p.id); fd.append("title",p.title); fd.append("category",p.category); fd.append("category_label",p.category_label||"");
+            fd.append("accent",p.accent||"bg-gad-navy"); fd.append("summary",p.summary||"");
+            fd.append("sizes_text",(p.sizes_arr||[]).join("\n")); fd.append("specs_text",(p.specs_arr||[]).join("\n"));
+            fd.append("sort_order",p.sort_order); fd.append("visible",p.visible); fd.append("image",inp.files[0]);
+            apiForm("prod_update",fd).then(function(dd){ toast(dd.ok?"تم تحديث الصورة ✔":(dd.message||"خطأ"),!!dd.ok); loadProds(); });
+          });
+          inp.click();
+        });
+        aCell.appendChild(bImg); aCell.appendChild(bDel);
+        tr.appendChild(imgCell); tr.appendChild(tCell); tr.appendChild(cCell); tr.appendChild(vCell); tr.appendChild(aCell);
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb); box.appendChild(table);
+    }).catch(function(){});
+  }
+  $("prodCreateForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    apiForm("prod_create",new FormData(e.target)).then(function(d){
+      toast(d.ok?"✔ تمت إضافة المنتج":(d.message||"خطأ"),!!d.ok);
+      if(d.ok){ e.target.reset(); loadProds(); }
+    });
+  });
+
+  // ratings
+  function loadRatings(){
+    apiJson("rating_list",{}).then(function(d){
+      var box=$("ratingList"); box.innerHTML="";
+      if(!d.ok){ box.innerHTML='<p class="text-red-600 text-sm">تعذر التحميل</p>'; return; }
+      if(!d.ratings.length){ box.innerHTML='<p class="text-slate-500 text-sm">لسه مفيش تقييمات من العملاء.</p>'; return; }
+      d.ratings.forEach(function(r){
+        var div=document.createElement("div"); div.className="border border-slate-200 rounded-2xl p-4 mb-3 flex justify-between gap-3 flex-wrap";
+        var stars=""; for(var i=1;i<=5;i++) stars+=(i<=parseInt(r.rating,10)?"★":"☆");
+        var st = r.status==="approved" ? '<span class="pill p-ok">ظاهر في الموقع ✔</span>' : r.status==="rejected" ? '<span class="pill p-no">مرفوض</span>' : '<span class="pill p-pend">منتظر</span>';
+        var info=document.createElement("div");
+        info.innerHTML="<b>"+esc(r.name)+"</b> <span style='color:#F59E0B;letter-spacing:2px'>"+stars+"</span> "+st+"<br><span class='text-slate-600 text-sm'>"+esc(r.comment||"")+"</span><br><span class='text-slate-400 text-xs'>"+esc(r.phone||"")+" • "+esc(r.created_at||"")+"</span>";
+        var acts=document.createElement("div"); acts.style.display="flex"; acts.style.gap="6px"; acts.style.alignItems="flex-start";
+        if(r.status!=="approved"){ var b=document.createElement("button"); b.type="button"; b.className="btn btn-g"; b.style.padding="6px 12px"; b.textContent="✔ اعتماد وإظهار"; b.addEventListener("click",function(){ apiJson("rating_set_status",{id:r.id,status:"approved"}).then(function(dd){ toast(dd.ok?"تم الاعتماد ✔":"خطأ",!!dd.ok); loadRatings(); }); }); acts.appendChild(b); }
+        if(r.status!=="rejected"){ var b2=document.createElement("button"); b2.type="button"; b2.className="btn btn-d"; b2.style.padding="6px 12px"; b2.textContent="رفض"; b2.addEventListener("click",function(){ apiJson("rating_set_status",{id:r.id,status:"rejected"}).then(function(dd){ toast(dd.ok?"تم الرفض":"خطأ",!!dd.ok); loadRatings(); }); }); acts.appendChild(b2); }
+        var b3=document.createElement("button"); b3.type="button"; b3.className="btn btn-r"; b3.style.padding="6px 12px"; b3.textContent="🗑 مسح"; b3.addEventListener("click",function(){ if(confirm("مسح التقييم نهائياً؟")) apiJson("rating_delete",{id:r.id}).then(function(dd){ toast(dd.ok?"تم المسح ✔":"خطأ",!!dd.ok); loadRatings(); }); }); acts.appendChild(b3);
+        div.appendChild(info); div.appendChild(acts); box.appendChild(div);
+      });
+    }).catch(function(){});
+  }
+  $("btnRefreshRatings").addEventListener("click",loadRatings);
+
+  // sections
+  function loadSections(){
+    apiJson("section_list_admin",{}).then(function(d){
+      var box=$("sectionList"); box.innerHTML="";
+      if(!d.ok){ box.innerHTML='<p class="text-red-600 text-sm">تعذر التحميل</p>'; return; }
+      if(!d.sections.length){ box.innerHTML='<p class="text-slate-500 text-sm">لا توجد خانات بعد — أضف أول خانة من الفورم اللي فوق.</p>'; return; }
+      d.sections.forEach(function(s){
+        var div=document.createElement("div"); div.className="border border-slate-200 rounded-2xl p-4 mb-3";
+        var head=document.createElement("div"); head.className="flex justify-between gap-3 flex-wrap";
+        var t=document.createElement("div"); t.innerHTML="<b>"+esc(s.title)+"</b> <span class='text-slate-400 text-xs'>(ترتيب "+esc(s.sort_order)+")</span><br><span class='text-slate-600 text-sm'>"+esc(s.content||"")+"</span>";
+        var acts=document.createElement("div"); acts.style.display="flex"; acts.style.gap="6px";
+        var tog=document.createElement("button"); tog.type="button"; tog.className="btn "+(parseInt(s.visible,10)===1?"btn-g":"btn-d"); tog.style.padding="5px 12px"; tog.textContent=parseInt(s.visible,10)===1?"ظاهرة ✔":"مخفية";
+        tog.addEventListener("click",function(){ apiJson("section_toggle",{id:s.id,visible:parseInt(s.visible,10)===1?0:1}).then(function(dd){ toast(dd.ok?"تم ✔":"خطأ",!!dd.ok); loadSections(); }); });
+        var bE=document.createElement("button"); bE.type="button"; bE.className="btn btn-n"; bE.style.padding="5px 12px"; bE.textContent="تعديل";
+        bE.addEventListener("click",function(){
+          var nt=prompt("عنوان الخانة:",s.title); if(nt===null) return;
+          var nc=prompt("محتوى الخانة:",s.content||""); if(nc===null) return;
+          var ns=prompt("الترتيب:",s.sort_order); if(ns===null) return;
+          apiJson("section_update",{id:s.id,title:nt,content:nc,sort_order:parseInt(ns,10)||0,visible:s.visible}).then(function(dd){ toast(dd.ok?"تم الحفظ ✔":(dd.message||"خطأ"),!!dd.ok); loadSections(); });
+        });
+        var bD=document.createElement("button"); bD.type="button"; bD.className="btn btn-r"; bD.style.padding="5px 12px"; bD.textContent="🗑 مسح";
+        bD.addEventListener("click",function(){ if(confirm("مسح الخانة «"+s.title+"»؟")) apiJson("section_delete",{id:s.id}).then(function(dd){ toast(dd.ok?"تم المسح ✔":"خطأ",!!dd.ok); loadSections(); }); });
+        acts.appendChild(tog); acts.appendChild(bE); acts.appendChild(bD);
+        head.appendChild(t); head.appendChild(acts); div.appendChild(head); box.appendChild(div);
+      });
+    }).catch(function(){});
+  }
+  $("sectionCreateForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var fd=new FormData(e.target);
+    apiJson("section_create",{title:fd.get("title"),content:fd.get("content"),sort_order:parseInt(fd.get("sort_order"),10)||0,visible:1}).then(function(d){
+      toast(d.ok?"✔ تمت إضافة الخانة":(d.message||"خطأ"),!!d.ok);
+      if(d.ok){ e.target.reset(); loadSections(); }
+    });
+  });
+
+  // settings
+  function loadSettings(){
+    apiJson("settings_get_admin",{}).then(function(d){
+      if(!d.ok) return;
+      $("setFacebook").value=d.settings.facebook||"";
+      $("setWhatsapp").value=d.settings.whatsapp||"";
+      $("setPhone").value=d.settings.phone||"";
+      $("setEmail").value=d.settings.email||"";
+    }).catch(function(){});
+  }
+  $("settingsForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    apiJson("settings_update",{facebook:$("setFacebook").value.trim(),whatsapp:$("setWhatsapp").value.trim(),phone:$("setPhone").value.trim(),email:$("setEmail").value.trim()}).then(function(d){
+      toast(d.ok?"✔ تم حفظ الإعدادات":(d.message||"خطأ"),!!d.ok);
+    });
+  });
+  $("uploadForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    apiForm("upload_image",new FormData(e.target)).then(function(d){
+      $("uploadResult").textContent=d.ok?("تم الرفع: "+d.path):(d.message||"خطأ");
+      toast(d.ok?"✔ تم رفع الصورة":"خطأ في الرفع",!!d.ok);
+    });
+  });
+
+  apiJson("me",{}).then(function(d){ if(d.ok) showDash(); }).catch(function(){});
+})();
+</script>
+</body>
+</html>
