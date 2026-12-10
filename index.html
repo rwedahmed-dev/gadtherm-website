@@ -66,6 +66,10 @@
       box-shadow: 0 8px 24px rgba(0, 45, 84, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
     }
 
+    html, body { overflow-x: hidden; }
+    img { max-width: 100%; }
+    h1, h2, h3, p, span, div { overflow-wrap: break-word; }
+    .hero-grid h1 { font-size: clamp(2.2rem, 11vw, 4.5rem); }
     /* Custom thin scrollbar */
     ::-webkit-scrollbar {
       width: 8px;
