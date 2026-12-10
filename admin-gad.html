@@ -408,7 +408,7 @@
 
   function tokHeaders(extra){
     var h = extra || {};
-    try{ var t=localStorage.getItem('gadAdminToken'); if(t) h['X-Token']=t; }catch(e){} }
+    try{ var t=localStorage.getItem('gadAdminToken'); if(t) h['X-Token']=t; }catch(e){}
     return h;
   }
   var USE_PC_API = false;
