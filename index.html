@@ -1408,8 +1408,11 @@
     });
     var ratingSubmitBtn=document.getElementById('btnRatingSubmit');
     if(ratingSubmitBtn) ratingSubmitBtn.addEventListener('click',submitRating);
-    fetch('api.php?action=get_site').then(function(r){return r.json();}).then(function(d){
-      if(!d.ok) return;
+    function applySiteData(d){
+      if(!d) return;
+      if(d.products) d.products=d.products.filter(function(p){return p.visible===undefined||parseInt(p.visible,10)===1;});
+      if(d.certificates) d.certificates=d.certificates.filter(function(c){return c.visible===undefined||parseInt(c.visible,10)===1;});
+      if(d.ratings) d.ratings=d.ratings.filter(function(r){return !r.status||r.status==='approved';});
       if(d.products&&d.products.length) productsData=d.products;
       if(d.certificates&&d.certificates.length) certificatesData=d.certificates;
       applySettings(d.settings);
@@ -1417,7 +1420,13 @@
       renderRatings(d.ratings, d.ratingStats);
       renderProducts('all');
       renderCertificates('all');
-    }).catch(function(){ /* offline/static fallback: seed data already rendered */ });
+    }
+    fetch('api.php?action=get_site').then(function(r){return r.json();}).then(function(d){
+      if(d && d.ok && (d.products||d.certificates)) { applySiteData(d); return null; }
+      return fetch('data.json').then(function(r2){return r2.json();});
+    }).then(function(d2){ if(d2) applySiteData(d2); }).catch(function(){
+      return fetch('data.json').then(function(r2){return r2.json();}).then(function(d2){ applySiteData(d2); }).catch(function(){ /* embedded seed fallback */ });
+    });
   </script>
   <script>
     if ('serviceWorker' in navigator) {

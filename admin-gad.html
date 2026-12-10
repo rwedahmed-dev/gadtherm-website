@@ -26,6 +26,7 @@
   .tabbtn{padding:9px 18px;border-radius:10px;font-weight:800;font-size:13.5px;background:#E2E8F0;color:#334155;cursor:pointer;border:none}
   .tabbtn.on{background:#002D54;color:#fff}
   .thumb{width:64px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #CBD5E1;background:#fff}
+  .hidden{display:none!important}
 </style>
 </head>
 <body>
@@ -39,7 +40,7 @@
   </div>
 </header>
 
-<!-- LOGIN -->
+<!-- LOGIN (PC server mode) -->
 <div id="loginBox" class="max-w-md mx-auto mt-16 bg-white rounded-3xl shadow-xl p-8">
   <h2 class="text-2xl font-black text-gad-navy mb-1">🔐 دخول الأدمن</h2>
   <p class="text-sm text-slate-500 mb-4">سجل بالبريد الإلكتروني وكلمة المرور الخاصة بالأدمن.</p>
@@ -52,8 +53,21 @@
   </form>
 </div>
 
+<!-- LOGIN (GitHub permanent mode) -->
+<div id="ghLoginBox" class="hidden max-w-md mx-auto mt-16 bg-white rounded-3xl shadow-xl p-8">
+  <h2 class="text-2xl font-black text-gad-navy mb-1">🔐 دخول لوحة التعديل</h2>
+  <p class="text-sm text-slate-500 mb-2">الصفحة دي دايمة ومش مربوطة بأي جهاز. الصق توكن GitHub الخاص بيك مرة واحدة وهيتحفظ في متصفحك بس.</p>
+  <form id="ghLoginForm">
+    <label class="fl">GitHub Token (Fine-grained — صلاحية Contents: Read and write على ريبو gadtherm-website)</label>
+    <input id="ghTokenInput" type="password" class="inp" dir="ltr" required placeholder="github_pat_...">
+    <button type="submit" class="btn btn-o w-full mt-5" style="padding:12px">دخول لوحة التعديل ✔</button>
+  </form>
+  <p class="text-xs text-slate-400 mt-3">أول مرة؟ اعمل توكن من GitHub: صورتك فوق ← Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens ← Generate new token ← اختار ريبو gadtherm-website ← Permissions: Contents = Read and write ← انسخ التوكن والصقه هنا.</p>
+</div>
+
 <!-- DASHBOARD -->
 <div id="dash" class="hidden max-w-6xl mx-auto px-4 py-8">
+  <div id="modeBanner" class="mb-4 text-sm font-bold rounded-xl px-4 py-2 bg-white border border-slate-200 text-slate-600"></div>
   <div class="flex flex-wrap gap-2 mb-6">
     <button type="button" class="tabbtn on" data-tab="certs">🖼 الشهادات والصور</button>
     <button type="button" class="tabbtn" data-tab="prods">📦 المنتجات</button>
@@ -189,22 +203,232 @@
     t.style.background=ok?"#065F46":"#991B1B";
     clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.add("hidden");},4200);
   }
-  // When hosted on the permanent Surge/GitHub domain, talk to the PC server
-  // (current tunnel URL is baked in at publish time).
-  var APIBASE = (location.hostname.indexOf('surge.sh') >= 0 || location.hostname.indexOf('github.io') >= 0) ? 'https://stop-reed-dancing-word.trycloudflare.com' : '';
-  var API = APIBASE ? (APIBASE.replace(/\/$/,'') + '/api.php') : 'api.php';
+
+  /* ===== Dual backend: PC PHP server (same origin) OR GitHub data (permanent domains) ===== */
+  var GH_MODE = (location.hostname.indexOf('surge.sh')>=0 || location.hostname.indexOf('github.io')>=0);
+  var APIBASE = GH_MODE ? '' : '';
+  var API = 'api.php';
+  var GH_REPO = 'rwedahmed-dev/gadtherm-website';
+  var GH_TOKEN_KEY = 'gadGhToken';
+  var DATA = null, DATA_SHA = null, saveTimer = null;
+
+  function ghToken(){ try{ return localStorage.getItem(GH_TOKEN_KEY)||''; }catch(e){ return ''; } }
+  function ghFetch(path, method, body){
+    return fetch('https://api.github.com/repos/'+GH_REPO+'/contents/'+path, {
+      method: method||'GET',
+      headers: { Authorization:'Bearer '+ghToken(), Accept:'application/vnd.github+json', 'Content-Type':'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    });
+  }
+  function b64decode(str){
+    var bin = atob(String(str||'').replace(/\n/g,''));
+    var bytes = Uint8Array.from(bin, function(c){ return c.charCodeAt(0); });
+    return new TextDecoder().decode(bytes);
+  }
+  function b64encode(str){
+    var bytes = new TextEncoder().encode(str); var bin='';
+    bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+    return btoa(bin);
+  }
+  function ghLoadData(){
+    return ghFetch('data.json').then(function(r){ if(!r.ok) throw new Error('bad token or repo'); return r.json(); }).then(function(j){
+      DATA_SHA = j.sha;
+      DATA = JSON.parse(b64decode(j.content||''));
+      if(!DATA.products) DATA.products=[];
+      if(!DATA.certificates) DATA.certificates=[];
+      if(!DATA.ratings) DATA.ratings=[];
+      if(!DATA.sections) DATA.sections=[];
+      if(!DATA.settings) DATA.settings={};
+      return DATA;
+    });
+  }
+  function ghSaveData(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function(){
+      ghFetch('data.json','PUT',{
+        message:'Update site data '+new Date().toISOString(),
+        content:b64encode(JSON.stringify(DATA,null,2)),
+        sha:DATA_SHA, branch:'master'
+      }).then(function(r){ return r.json(); }).then(function(j){
+        if(j.content && j.content.sha) DATA_SHA = j.content.sha;
+        toast('✔ تم الحفظ على GitHub — الموقع هيتحدث في دقيقة تقريباً', true);
+      }).catch(function(){ toast('خطأ في الحفظ على GitHub', false); });
+    }, 500);
+  }
+  function ghUpload(file, folder){
+    return new Promise(function(resolve){
+      if(!file){ resolve(''); return; }
+      var rd = new FileReader();
+      rd.onload = function(){
+        var b64 = String(rd.result).split(',')[1]||'';
+        var name = 'img_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.jpg';
+        var path = folder+'/'+name;
+        ghFetch(path,'PUT',{message:'Upload '+name, content:b64, branch:'master'})
+          .then(function(r){ return r.json(); })
+          .then(function(j){ resolve(j.content && j.content.path ? path : ''); })
+          .catch(function(){ resolve(''); });
+      };
+      rd.readAsDataURL(file);
+    });
+  }
+  function linesToArr(text){
+    return String(text||'').split(/\r?\n/).map(function(s){return s.trim();}).filter(function(s){return s!=='';});
+  }
+  function rowsFromText(text){
+    return linesToArr(text).map(function(line){
+      var p=line.split('|'); return [ (p[0]||'').trim(), (p.slice(1).join('|')||'').trim() ];
+    });
+  }
+  function certAdminView(c){
+    return { id:c.id, title:c.title, grp:c.group, badge:c.badge, badge_color:c.badgeColor, issuer:c.issuer,
+      ref_number:c.refNumber, stamp_header:c.stampHeader, stamp_sub:c.stampSub, image_path:c.imagePath,
+      details:c.rows||[], details_arr:c.rows||[], sort_order:c.sort||0, visible:(c.visible===undefined?1:c.visible) };
+  }
+  function prodAdminView(p){
+    return { id:p.id, title:p.title, summary:p.summary, category:p.category, category_label:p.categoryLabel,
+      accent:p.accent, image_path:p.image||'', sizes_arr:p.sizes||[], specs_arr:p.specs||[],
+      sort_order:p.sort||0, visible:(p.visible===undefined?1:p.visible) };
+  }
+  function ghSimulateJson(action, body){
+    body = body||{};
+    var id = body.id;
+    switch(action){
+      case 'me':
+        return Promise.resolve(ghToken() ? {ok:true, admin:{id:1,name:'Admin (GitHub)',email:'token'}} : {ok:false});
+      case 'logout':
+        try{ localStorage.removeItem(GH_TOKEN_KEY); }catch(e){}
+        return Promise.resolve({ok:true});
+      case 'cert_list_admin': return Promise.resolve({ok:true, certificates: DATA.certificates.map(certAdminView)});
+      case 'cert_delete':
+        DATA.certificates = DATA.certificates.filter(function(c){return String(c.id)!==String(id);}); ghSaveData();
+        return Promise.resolve({ok:true});
+      case 'cert_toggle': {
+        var c1 = DATA.certificates.find(function(c){return String(c.id)===String(id);});
+        if(c1) c1.visible = body.visible?1:0; ghSaveData();
+        return Promise.resolve({ok:true});
+      }
+      case 'prod_list_admin': return Promise.resolve({ok:true, products: DATA.products.map(prodAdminView)});
+      case 'prod_delete':
+        DATA.products = DATA.products.filter(function(p){return String(p.id)!==String(id);}); ghSaveData();
+        return Promise.resolve({ok:true});
+      case 'prod_toggle': {
+        var p1 = DATA.products.find(function(p){return String(p.id)===String(id);});
+        if(p1) p1.visible = body.visible?1:0; ghSaveData();
+        return Promise.resolve({ok:true});
+      }
+      case 'section_list_admin': return Promise.resolve({ok:true, sections: DATA.sections});
+      case 'section_create': {
+        var ns = { id:'s'+Date.now(), title:body.title||'', content:body.content||'', sort_order:parseInt(body.sort_order,10)||0, visible:(body.visible===undefined?1:(body.visible?1:0)) };
+        DATA.sections.push(ns); DATA.sections.sort(function(a,b){return (a.sort_order||0)-(b.sort_order||0);}); ghSaveData();
+        return Promise.resolve({ok:true,id:ns.id});
+      }
+      case 'section_update': {
+        var s1 = DATA.sections.find(function(s){return String(s.id)===String(id);});
+        if(s1){ s1.title=body.title; s1.content=body.content; s1.sort_order=parseInt(body.sort_order,10)||0; if(body.visible!==undefined) s1.visible=body.visible?1:0; }
+        ghSaveData(); return Promise.resolve({ok:true,id:id});
+      }
+      case 'section_delete':
+        DATA.sections = DATA.sections.filter(function(s){return String(s.id)!==String(id);}); ghSaveData();
+        return Promise.resolve({ok:true});
+      case 'section_toggle': {
+        var s2 = DATA.sections.find(function(s){return String(s.id)===String(id);});
+        if(s2) s2.visible = body.visible?1:0; ghSaveData();
+        return Promise.resolve({ok:true});
+      }
+      case 'rating_list': return Promise.resolve({ok:true, ratings: DATA.ratings});
+      case 'rating_set_status': {
+        var r1 = DATA.ratings.find(function(r){return String(r.id)===String(id);});
+        if(r1) r1.status = body.status; ghSaveData();
+        return Promise.resolve({ok:true});
+      }
+      case 'rating_delete':
+        DATA.ratings = DATA.ratings.filter(function(r){return String(r.id)!==String(id);}); ghSaveData();
+        return Promise.resolve({ok:true});
+      case 'settings_get_admin': return Promise.resolve({ok:true, settings: DATA.settings});
+      case 'settings_update':
+        ['facebook','whatsapp','phone','email'].forEach(function(k){ if(body[k]!==undefined) DATA.settings[k]=body[k]; });
+        ghSaveData(); return Promise.resolve({ok:true});
+    }
+    return Promise.resolve({ok:false,message:'غير معروف'});
+  }
+  function ghSimulateForm(action, fd){
+    if(action==='cert_create' || action==='cert_update'){
+      var isUpd = action==='cert_update';
+      var cid = isUpd ? String(fd.get('id')) : ('c'+Date.now());
+      var file = fd.get('image');
+      var proceed = function(img){
+        var cert = {
+          id: cid, group: fd.get('group')||'iso', badge: fd.get('badge')||'', badgeColor: fd.get('badge_color')||'bg-emerald-600 text-white',
+          issuer: fd.get('issuer')||'', title: fd.get('title')||'', refNumber: fd.get('ref_number')||'',
+          stampHeader: fd.get('stamp_header')||'', stampSub: fd.get('stamp_sub')||'',
+          imagePath: img||'', rows: rowsFromText(fd.get('details_text')||''),
+          sort: parseInt(fd.get('sort_order'),10)||0, visible: (fd.get('visible')==='0'?0:1)
+        };
+        if(isUpd){
+          var i = DATA.certificates.findIndex(function(c){return String(c.id)===cid;});
+          if(i<0) return Promise.resolve({ok:false,message:'الشهادة غير موجودة'});
+          if(!img) cert.imagePath = DATA.certificates[i].imagePath;
+          DATA.certificates[i] = cert;
+        } else { cert.imagePath = img; DATA.certificates.push(cert); }
+        ghSaveData();
+        return Promise.resolve({ok:true,id:cid});
+      };
+      if(file && file.size){ return ghUpload(file,'images/certificates').then(proceed); }
+      return proceed('');
+    }
+    if(action==='prod_create' || action==='prod_update'){
+      var isUpd2 = action==='prod_update';
+      var pid = isUpd2 ? String(fd.get('id')) : ('p'+Date.now());
+      var file2 = fd.get('image');
+      var proceed2 = function(img){
+        var prod = {
+          id: pid, category: fd.get('category')||'ppr', categoryLabel: fd.get('category_label')||'',
+          accent: fd.get('accent')||'bg-gad-navy', title: fd.get('title')||'', summary: fd.get('summary')||'',
+          sizes: linesToArr(fd.get('sizes_text')||''), specs: linesToArr(fd.get('specs_text')||''),
+          image: img||'', sort: parseInt(fd.get('sort_order'),10)||0, visible: (fd.get('visible')==='0'?0:1)
+        };
+        if(isUpd2){
+          var j = DATA.products.findIndex(function(p){return String(p.id)===pid;});
+          if(j<0) return Promise.resolve({ok:false,message:'المنتج غير موجود'});
+          if(!img) prod.image = DATA.products[j].image||'';
+          DATA.products[j] = prod;
+        } else { prod.image = img; DATA.products.push(prod); }
+        ghSaveData();
+        return Promise.resolve({ok:true,id:pid});
+      };
+      if(file2 && file2.size){ return ghUpload(file2,'images/products').then(proceed2); }
+      return proceed2('');
+    }
+    if(action==='upload_image'){
+      var f3 = fd.get('image');
+      return ghUpload(f3,'uploads').then(function(p){ return {ok:!!p, path:p, message:p?'':'فشل الرفع'}; });
+    }
+    return Promise.resolve({ok:false,message:'غير معروف'});
+  }
+
   function tokHeaders(extra){
     var h = extra || {};
-    try { var t = localStorage.getItem('gadAdminToken'); if (t) h['X-Token'] = t; } catch(e) {}
+    if (!GH_MODE) { try{ var t=localStorage.getItem('gadAdminToken'); if(t) h['X-Token']=t; }catch(e){} }
     return h;
   }
   function apiJson(action,body){
+    if (GH_MODE) return ghSimulateJson(action, body||{});
     return fetch(API+"?action="+action,{method:"POST",credentials:"include",headers:tokHeaders({"Content-Type":"application/json"}),body:JSON.stringify(body||{})})
       .then(function(r){return r.json();});
   }
   function apiForm(action,fd){
+    if (GH_MODE) return ghSimulateForm(action, fd);
     return fetch(API+"?action="+action,{method:"POST",credentials:"include",headers:tokHeaders(),body:fd})
       .then(function(r){return r.json();});
+  }
+
+  // mode UI
+  if (GH_MODE) {
+    $("loginBox").classList.add("hidden");
+    $("ghLoginBox").classList.remove("hidden");
+    $("modeBanner").textContent = "وضع GitHub الدائم: التعديلات بتتحفظ في ريبو gadtherm-website ومش مربوطة بأي جهاز.";
+  } else {
+    $("modeBanner").textContent = "وضع سيرفر الجهاز: التعديلات بتتحفظ في قاعدة بيانات هذا الجهاز.";
   }
 
   // tabs
@@ -221,14 +445,16 @@
 
   function showDash(){
     $("loginBox").classList.add("hidden");
+    $("ghLoginBox").classList.add("hidden");
     $("dash").classList.remove("hidden");
     $("btnLogout").classList.remove("hidden");
     loadCerts(); loadProds(); loadRatings(); loadSections(); loadSettings();
   }
   function showLogin(){
     $("dash").classList.add("hidden");
-    $("loginBox").classList.remove("hidden");
     $("btnLogout").classList.add("hidden");
+    if (GH_MODE) $("ghLoginBox").classList.remove("hidden");
+    else $("loginBox").classList.remove("hidden");
   }
 
   $("loginForm").addEventListener("submit",function(e){
@@ -238,11 +464,30 @@
       else toast(d.message||"بيانات غير صحيحة",false);
     }).catch(function(){ toast("تعذر الاتصال بالسيرفر",false); });
   });
-  $("btnLogout").addEventListener("click",function(){
-    apiJson("logout",{}).finally(function(){ try{localStorage.removeItem('gadAdminToken');}catch(e){} showLogin(); toast("تم الخروج",true); });
+
+  $("ghLoginForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var tok = $("ghTokenInput").value.trim();
+    if (tok.indexOf('email=')===0) tok = tok.slice(6);
+    try{ localStorage.setItem(GH_TOKEN_KEY, tok); }catch(err){}
+    ghLoadData().then(function(){
+      toast("✔ تم الدخول — وضع التعديل الدائم (GitHub)",true);
+      $("ghTokenInput").value="";
+      showDash();
+    }).catch(function(){
+      toast("التوكن غير صحيح أو صلاحياته ناقصة — تأكد إن الصلاحية Contents = Read and write على ريبو gadtherm-website",false);
+    });
   });
 
-  // certificates
+  $("btnLogout").addEventListener("click",function(){
+    if (GH_MODE) {
+      try{ localStorage.removeItem(GH_TOKEN_KEY); }catch(e){}
+      DATA=null; showLogin(); toast("تم الخروج",true);
+    } else {
+      apiJson("logout",{}).finally(function(){ try{localStorage.removeItem('gadAdminToken');}catch(e){} showLogin(); toast("تم الخروج",true); });
+    }
+  });
+
   function detailsToText(rows){
     return (rows||[]).map(function(r){return r[0]+"|"+r[1];}).join("\n");
   }
@@ -308,7 +553,6 @@
     });
   });
 
-  // products
   function loadProds(){
     apiJson("prod_list_admin",{}).then(function(d){
       var box=$("prodList"); box.innerHTML="";
@@ -363,7 +607,6 @@
     });
   });
 
-  // ratings
   function loadRatings(){
     apiJson("rating_list",{}).then(function(d){
       var box=$("ratingList"); box.innerHTML="";
@@ -385,7 +628,6 @@
   }
   $("btnRefreshRatings").addEventListener("click",loadRatings);
 
-  // sections
   function loadSections(){
     apiJson("section_list_admin",{}).then(function(d){
       var box=$("sectionList"); box.innerHTML="";
@@ -421,7 +663,6 @@
     });
   });
 
-  // settings
   function loadSettings(){
     apiJson("settings_get_admin",{}).then(function(d){
       if(!d.ok) return;
@@ -445,7 +686,15 @@
     });
   });
 
-  apiJson("me",{}).then(function(d){ if(d.ok) showDash(); }).catch(function(){});
+  if (GH_MODE) {
+    if (ghToken()) {
+      ghLoadData().then(function(){ showDash(); }).catch(function(){ showLogin(); });
+    } else {
+      showLogin();
+    }
+  } else {
+    apiJson("me",{}).then(function(d){ if(d.ok) showDash(); }).catch(function(){});
+  }
 })();
 </script>
 </body>
