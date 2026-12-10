@@ -86,7 +86,14 @@
       background: #002D54;
     }
   </style>
-</head>
+  <!-- PWA: installable app -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#002D54">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="جاد ثيرم">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"></head>
 <body class="antialiased selection:bg-gad-orange selection:text-white">
 
   <!-- ==================== STICKY HEADER / NAVBAR ==================== -->
@@ -1412,5 +1419,11 @@
       renderCertificates('all');
     }).catch(function(){ /* offline/static fallback: seed data already rendered */ });
   </script>
-</body>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+  </script></body>
 </html>
