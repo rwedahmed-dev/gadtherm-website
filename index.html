@@ -1375,7 +1375,7 @@
       if(!name||!comment){ msg.textContent='اكتب اسمك وتعليقك الأول'; msg.style.color='#DC2626'; return; }
       var ratingBody=JSON.stringify({name:name,phone:phone,rating:ratingValue,comment:comment});
       fetch('api.php?action=submit_rating',{method:'POST',headers:{'Content-Type':'application/json'},body:ratingBody}).then(function(r){ if(!r.ok) throw new Error('x'); return r.json(); }).catch(function(){
-        var base='https://comedy-davis-convergence-circuits.trycloudflare.com';
+        var base='https://pathology-casual-constraints-television.trycloudflare.com';
         if(!base || base.indexOf('__')===0) throw new Error('noapi');
         return fetch(base+'api.php?action=submit_rating',{method:'POST',headers:{'Content-Type':'application/json'},body:ratingBody}).then(function(r){return r.json();});
       }).then(function(d){
